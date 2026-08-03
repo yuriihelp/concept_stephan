@@ -1,18 +1,91 @@
-import { Achievement } from '../types';
+import type { Goal, Habit, Note, Profile, Reminder } from '@/types';
+import { computeStreak } from '@/utils/habitStats';
 
-export const achievementsList: Achievement[] = [
-  { id: 'first-book', name: 'Первая книга', description: 'Прочитать первую книгу', emoji: '📖', condition: 'Прочитать 1 книгу', unlocked: false },
-  { id: 'bookworm', name: 'Книжный червь', description: 'Прочитать 5 книг', emoji: '🐛', condition: 'Прочитать 5 книг', unlocked: false },
-  { id: 'first-quiz', name: 'Знайка', description: 'Пройти первую викторину', emoji: '🎓', condition: 'Пройти 1 викторину', unlocked: false },
-  { id: 'quiz-master', name: 'Мастер викторин', description: 'Пройти 10 викторин', emoji: '🏆', condition: 'Пройти 10 викторин', unlocked: false },
-  { id: 'perfect-score', name: 'Отличник', description: 'Ответить на все вопросы правильно', emoji: '💯', condition: '100% правильных ответов', unlocked: false },
-  { id: 'coin-collector', name: 'Копилка', description: 'Накопить 500 монет', emoji: '💰', condition: 'Накопить 500 монет', unlocked: false },
-  { id: 'rich', name: 'Богач', description: 'Накопить 2000 монет', emoji: '🤑', condition: 'Накопить 2000 монет', unlocked: false },
-  { id: 'fashionista', name: 'Модник', description: 'Купить 10 предметов', emoji: '🛍️', condition: 'Купить 10 предметов', unlocked: false },
-  { id: 'pet-lover', name: 'Заботливый хозяин', description: 'Покормить питомца 20 раз', emoji: '❤️', condition: 'Покормить 20 раз', unlocked: false },
-  { id: 'gamer', name: 'Игрок', description: 'Сыграть в 10 мини-игр', emoji: '🎮', condition: 'Сыграть 10 мини-игр', unlocked: false },
-  { id: 'streak-3', name: 'Три дня подряд', description: 'Играть 3 дня подряд', emoji: '🔥', condition: '3 дня подряд', unlocked: false },
-  { id: 'streak-7', name: 'Неделя чтения', description: 'Играть 7 дней подряд', emoji: '⚡', condition: '7 дней подряд', unlocked: false },
-  { id: 'level-5', name: 'Уровень 5', description: 'Достичь 5-го уровня', emoji: '⭐', condition: 'Достичь уровня 5', unlocked: false },
-  { id: 'level-10', name: 'Уровень 10', description: 'Достичь 10-го уровня', emoji: '🌟', condition: 'Достичь уровня 10', unlocked: false },
+export interface AchievementContext {
+  habits: Habit[];
+  goals: Goal[];
+  notes: Note[];
+  reminders: Reminder[];
+  profile: Profile;
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  check: (ctx: AchievementContext) => boolean;
+}
+
+export const ACHIEVEMENTS: Achievement[] = [
+  {
+    id: 'first_checkin',
+    title: 'Первый шаг',
+    description: 'Отметь первую выполненную привычку',
+    icon: '🥇',
+    check: (ctx) => ctx.habits.some((h) => Object.values(h.log).some((e) => e.status === 'done')),
+  },
+  {
+    id: 'streak_3',
+    title: 'Разгон',
+    description: 'Держи стрик 3 дня подряд',
+    icon: '🔥',
+    check: (ctx) => ctx.habits.some((h) => computeStreak(h).current >= 3),
+  },
+  {
+    id: 'streak_7',
+    title: 'Неделя силы',
+    description: 'Держи стрик 7 дней подряд',
+    icon: '⚡',
+    check: (ctx) => ctx.habits.some((h) => computeStreak(h).current >= 7),
+  },
+  {
+    id: 'streak_30',
+    title: 'Железная воля',
+    description: 'Держи стрик 30 дней подряд',
+    icon: '🏔️',
+    check: (ctx) => ctx.habits.some((h) => computeStreak(h).current >= 30),
+  },
+  {
+    id: 'sprint_1',
+    title: 'Первый спринт',
+    description: 'Заверши свой первый мини-спринт',
+    icon: '🚩',
+    check: (ctx) => ctx.goals.some((g) => g.sprints.some((s) => s.status === 'completed')),
+  },
+  {
+    id: 'goal_complete',
+    title: 'Цель покорена',
+    description: 'Заверши все спринты одной цели',
+    icon: '🏆',
+    check: (ctx) => ctx.goals.some((g) => g.sprints.length > 0 && g.sprints.every((s) => s.status === 'completed')),
+  },
+  {
+    id: 'three_habits',
+    title: 'Тройной обет',
+    description: 'Веди 3 привычки одновременно',
+    icon: '🗿',
+    check: (ctx) => ctx.habits.filter((h) => !h.archived).length >= 3,
+  },
+  {
+    id: 'freeze_used',
+    title: 'Мудрость Атланта',
+    description: 'Используй заморозку стрика в трудный день',
+    icon: '🛡️',
+    check: (ctx) => ctx.habits.some((h) => Object.values(h.log).some((e) => e.status === 'freeze')),
+  },
+  {
+    id: 'note_taker',
+    title: 'Летописец',
+    description: 'Создай 5 заметок',
+    icon: '📝',
+    check: (ctx) => ctx.notes.length >= 5,
+  },
+  {
+    id: 'planner',
+    title: 'Стратег',
+    description: 'Создай 5 напоминаний',
+    icon: '🗓️',
+    check: (ctx) => ctx.reminders.length >= 5,
+  },
 ];

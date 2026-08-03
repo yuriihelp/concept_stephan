@@ -1,0 +1,19 @@
+{
+  "name": "Атлант — планировщик привычек",
+  "short_name": "Атлант",
+  "description": "Игровой планировщик привычек и целей: брось курить, меньше сериалов, больше спорта — без давления, спринтами.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d102b",
+  "theme_color": "#151a3d",
+  "lang": "ru",
+  "dir": "ltr",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,11 +1,8 @@
 export const ROUTES = {
-  HOME: '/',
-  ONBOARDING: '/onboarding',
-  LIBRARY: '/library',
-  READ: '/read',
-  QUIZ: '/quiz',
-  SHOP: '/shop',
-  AVATAR: '/avatar',
-  GAMES: '/games',
-  PROFILE: '/profile',
+  onboarding: '/onboarding',
+  home: '/',
+  habits: '/habits',
+  goals: '/goals',
+  notes: '/notes',
+  profile: '/profile',
 } as const;

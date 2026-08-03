@@ -1,108 +1,93 @@
-import { useGame } from '../context/GameContext';
-import { useAvatar } from '../context/AvatarContext';
-import { useReading } from '../context/ReadingContext';
-import { AvatarDisplay } from '../components/avatar/AvatarDisplay';
-import { ProgressBar } from '../components/ui/ProgressBar';
-import { CoinDisplay } from '../components/ui/CoinDisplay';
-import { achievementsList } from '../data/achievements';
-import { xpProgress } from '../constants/gameBalance';
-import { cn } from '../utils/helpers';
+import { useAppState } from '@/context/AppStateContext';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { AtlantMascot } from '@/components/atlant/AtlantMascot';
+import { computeLevel, titleForLevel } from '@/utils/xp';
+import { ACHIEVEMENTS } from '@/data/achievements';
+import { requestNotificationPermission } from '@/utils/notifications';
 
-export function ProfilePage() {
-  const { state: game } = useGame();
-  const { state: avatar } = useAvatar();
-  const { state: reading } = useReading();
-  const { current, needed } = xpProgress(game.totalXP);
+export const ProfilePage = () => {
+  const { state, dispatch } = useAppState();
+  const { profile, habits, goals, notes, reminders } = state;
+  const level = computeLevel(profile.xp);
 
-  const booksCompleted = Object.values(reading.booksProgress).filter(p => p.completed).length;
-  const quizzesTaken = Object.values(reading.booksProgress).filter(p => p.quizTaken).length;
+  const toggleNotifications = async () => {
+    if (profile.notificationsEnabled) {
+      dispatch({ type: 'SET_NOTIFICATIONS_ENABLED', payload: false });
+      return;
+    }
+    const granted = await requestNotificationPermission();
+    dispatch({ type: 'SET_NOTIFICATIONS_ENABLED', payload: granted });
+  };
 
   return (
-    <div className="page-container space-y-6">
-      {/* Profile Header */}
-      <div className="card bg-gradient-to-r from-primary-100 to-secondary-100 text-center">
-        <div className="flex justify-center mb-3">
-          <AvatarDisplay avatar={avatar} size="lg" animated />
-        </div>
-        <h1 className="font-display text-2xl font-bold text-gray-800">{game.playerName}</h1>
-        <p className="text-sm text-gray-500">{game.grade} класс</p>
-        <div className="mt-3">
-          <div className="flex justify-between text-xs mb-1">
-            <span className="font-bold text-primary-600">Уровень {game.level}</span>
-            <span className="text-gray-500">{current}/{needed} XP</span>
-          </div>
-          <ProgressBar value={current} max={needed} color="purple" size="md" />
+    <div className="space-y-5">
+      <PageHeader title="Профиль" subtitle={titleForLevel(level.level)} />
+
+      <div className="flex flex-col items-center gap-3 text-center">
+        <AtlantMascot level={level.level} size={140} />
+        <p className="font-display text-xl font-bold text-night-50">{profile.name}</p>
+        <div className="w-full max-w-xs">
+          <ProgressBar ratio={level.progress} />
+          <p className="mt-1 text-[11px] text-night-400">Уровень {level.level} · {level.xpIntoLevel}/{level.xpForNext} XP</p>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="card text-center">
-          <p className="text-2xl font-bold text-secondary-600">{game.coins}</p>
-          <p className="text-xs text-gray-500">монет 🪙</p>
-        </div>
-        <div className="card text-center">
-          <p className="text-2xl font-bold text-primary-600">{booksCompleted}</p>
-          <p className="text-xs text-gray-500">книг 📚</p>
-        </div>
-        <div className="card text-center">
-          <p className="text-2xl font-bold text-accent-green">{quizzesTaken}</p>
-          <p className="text-xs text-gray-500">викторин 🎯</p>
-        </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Card>
+          <p className="text-2xl">🛡️</p>
+          <p className="font-display font-bold text-night-50">{profile.streakFreezeCount}</p>
+          <p className="text-[10px] text-night-400">заморозки</p>
+        </Card>
+        <Card>
+          <p className="text-2xl">🏆</p>
+          <p className="font-display font-bold text-night-50">{profile.unlockedAchievementIds.length}/{ACHIEVEMENTS.length}</p>
+          <p className="text-[10px] text-night-400">достижения</p>
+        </Card>
+        <Card>
+          <p className="text-2xl">🎯</p>
+          <p className="font-display font-bold text-night-50">{goals.filter((g) => g.sprints.every((s) => s.status === 'completed') && g.sprints.length > 0).length}</p>
+          <p className="text-[10px] text-night-400">целей покорено</p>
+        </Card>
       </div>
 
-      {/* Streak */}
-      <div className="card text-center bg-gradient-to-r from-orange-50 to-red-50">
-        <span className="text-4xl">🔥</span>
-        <p className="font-display font-bold text-xl text-orange-600 mt-1">{game.dailyStreak}</p>
-        <p className="text-xs text-gray-500">{game.dailyStreak === 1 ? 'день' : game.dailyStreak < 5 ? 'дня' : 'дней'} подряд</p>
-      </div>
+      <Card className="flex items-center justify-between">
+        <div>
+          <p className="font-semibold text-night-50">Мотивационные уведомления</p>
+          <p className="text-xs text-night-400">Совет и поддержка раз в день, как в Duolingo</p>
+        </div>
+        <button
+          onClick={toggleNotifications}
+          className={`h-7 w-12 shrink-0 rounded-full transition-colors ${profile.notificationsEnabled ? 'bg-gold-500' : 'bg-night-600'}`}
+        >
+          <span
+            className={`block h-5 w-5 rounded-full bg-night-50 transition-transform ${profile.notificationsEnabled ? 'translate-x-6' : 'translate-x-1'}`}
+          />
+        </button>
+      </Card>
 
-      {/* Achievements */}
-      <div className="card">
-        <h3 className="section-title">Достижения 🏆</h3>
+      <div>
+        <h3 className="mb-2 font-display font-bold text-night-50">Достижения</h3>
         <div className="grid grid-cols-2 gap-2">
-          {achievementsList.map(ach => {
-            const unlocked = game.achievements.includes(ach.id);
+          {ACHIEVEMENTS.map((a) => {
+            const unlocked = profile.unlockedAchievementIds.includes(a.id);
             return (
-              <div
-                key={ach.id}
-                className={cn(
-                  'p-3 rounded-xl text-center transition-all',
-                  unlocked ? 'bg-yellow-50 ring-1 ring-yellow-200' : 'bg-gray-50 opacity-60'
-                )}
-              >
-                <span className="text-2xl block">{unlocked ? ach.emoji : '🔒'}</span>
-                <p className="text-xs font-bold mt-1">{ach.name}</p>
-                <p className="text-[10px] text-gray-400 mt-0.5">{ach.condition}</p>
-              </div>
+              <Card key={a.id} className={`text-center ${unlocked ? '' : 'opacity-40 grayscale'}`}>
+                <p className="text-2xl">{a.icon}</p>
+                <p className="mt-1 text-xs font-semibold text-night-100">{a.title}</p>
+                <p className="text-[10px] text-night-400">{a.description}</p>
+              </Card>
             );
           })}
         </div>
       </div>
 
-      {/* Inventory count */}
-      <div className="card">
-        <h3 className="section-title">Статистика</h3>
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-600">Всего опыта</span>
-            <span className="font-bold">{game.totalXP} XP</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-600">Предметов в инвентаре</span>
-            <span className="font-bold">{avatar.inventory.length}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-600">Прочитано книг</span>
-            <span className="font-bold">{booksCompleted}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-600">Пройдено викторин</span>
-            <span className="font-bold">{quizzesTaken}</span>
-          </div>
-        </div>
-      </div>
+      <p className="pb-4 text-center text-[11px] text-night-500">
+        Атлант · {habits.length} привычек · {notes.length} заметок · {reminders.length} напоминаний
+      </p>
     </div>
   );
-}
+};
+
+export default ProfilePage;

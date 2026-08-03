@@ -1,33 +1,23 @@
-import { ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
-  children: ReactNode;
   title?: string;
+  children: ReactNode;
 }
 
-export function Modal({ open, onClose, children, title }: ModalProps) {
-  useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
-  }, [open]);
-
+export const Modal = ({ open, onClose, title, children }: ModalProps) => {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-scale-in max-h-[90vh] overflow-y-auto">
-        {title && (
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-bold text-xl text-gray-800">{title}</h3>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
-          </div>
-        )}
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <div className="absolute inset-0 bg-night-950/70 animate-scale-in" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl bg-night-800 p-5 pb-8 safe-bottom animate-slide-up">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-night-600" />
+        {title && <h2 className="mb-4 font-display text-lg font-bold text-night-50">{title}</h2>}
         {children}
       </div>
     </div>
   );
-}
+};

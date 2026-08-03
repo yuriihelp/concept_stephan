@@ -1,181 +1,149 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useGame } from '../context/GameContext';
-import { useAvatar } from '../context/AvatarContext';
-import { AvatarType } from '../types';
-import { generateId, cn } from '../utils/helpers';
+import { useAppState } from '@/context/AppStateContext';
+import { AtlantMascot } from '@/components/atlant/AtlantMascot';
+import { Button } from '@/components/ui/Button';
+import { GOAL_TEMPLATES } from '@/data/goalTemplates';
+import { instantiateGoalFromTemplate } from '@/utils/goalFactory';
 
-const avatarOptions: { type: AvatarType; emoji: string; label: string }[] = [
-  { type: 'human-boy', emoji: '👦', label: 'Мальчик' },
-  { type: 'human-girl', emoji: '👧', label: 'Девочка' },
-  { type: 'cat', emoji: '🐱', label: 'Котик' },
-  { type: 'dragon', emoji: '🐉', label: 'Дракончик' },
-  { type: 'fox', emoji: '🦊', label: 'Лисичка' },
-  { type: 'robot', emoji: '🤖', label: 'Робот' },
-];
+type Step = 'welcome' | 'name' | 'goals' | 'baseline' | 'done';
 
-const colorOptions = ['#f59e0b', '#3b82f6', '#10b981', '#f43f5e', '#8b5cf6', '#ec4899'];
-const grades = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-export function OnboardingPage() {
-  const navigate = useNavigate();
-  const { dispatch: gameDispatch } = useGame();
-  const { dispatch: avatarDispatch } = useAvatar();
-  const [step, setStep] = useState(0);
+export const OnboardingPage = () => {
+  const { dispatch } = useAppState();
+  const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
-  const [avatarType, setAvatarType] = useState<AvatarType>('cat');
-  const [avatarName, setAvatarName] = useState('');
-  const [bodyColor, setBodyColor] = useState('#f59e0b');
-  const [grade, setGrade] = useState(3);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [smokingCost, setSmokingCost] = useState(250);
+  const [seriesHours, setSeriesHours] = useState(2);
+
+  const toggle = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const needsBaseline = selected.has('quit_smoking') || selected.has('no_series');
 
   const finish = () => {
-    gameDispatch({ type: 'SET_PLAYER', name, grade });
-    gameDispatch({ type: 'COMPLETE_ONBOARDING' });
-    avatarDispatch({
-      type: 'CREATE_AVATAR',
-      payload: {
-        id: generateId(),
-        name: avatarName || 'Мой питомец',
-        type: avatarType,
-        appearance: { bodyColor, eyeColor: '#3b82f6' },
-        equipped: { head: null, body: null, legs: null, accessory: null, pet: null },
-        skills: { reading: 5, vocabulary: 5, comprehension: 5, speed: 5, creativity: 5 },
-        tamagotchi: { hunger: 80, happiness: 80, energy: 80, cleanliness: 80 },
-        inventory: [],
-      },
+    const items = GOAL_TEMPLATES.filter((t) => selected.has(t.id)).map((t) => {
+      const overrides = t.id === 'quit_smoking' ? { baselinePerDay: smokingCost } : t.id === 'no_series' ? { baselinePerDay: seriesHours } : undefined;
+      return instantiateGoalFromTemplate(t, overrides);
     });
-    navigate('/');
+    dispatch({ type: 'COMPLETE_ONBOARDING', payload: { name: name.trim() || 'Атлант', items } });
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary-100 via-surface to-secondary-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 animate-scale-in">
-        {step === 0 && (
-          <div className="text-center space-y-6">
-            <div className="text-6xl animate-bounce-slow">📚</div>
-            <h1 className="font-display text-3xl font-bold text-gradient">ЧитайКа</h1>
-            <p className="text-gray-600 text-lg">Читай книги, отвечай на вопросы, ухаживай за питомцем и собирай награды!</p>
-            <button onClick={() => setStep(1)} className="btn-primary w-full text-lg">
-              Начать приключение!
-            </button>
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-10 text-center safe-top safe-bottom">
+      {step === 'welcome' && (
+        <div className="animate-scale-in flex flex-col items-center gap-6">
+          <AtlantMascot level={1} size={200} />
+          <div>
+            <h1 className="font-display text-3xl font-bold text-gold-400">Атлант</h1>
+            <p className="mt-2 max-w-xs text-night-300">
+              Игровой планировщик привычек. Без давления, без вины — маленькими спринтами к большой цели.
+            </p>
           </div>
-        )}
-
-        {step === 1 && (
-          <div className="space-y-6">
-            <h2 className="font-display text-2xl font-bold text-center">Как тебя зовут?</h2>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Введи своё имя"
-              className="w-full px-4 py-3 rounded-2xl border-2 border-primary-200 focus:border-primary-500 outline-none text-lg font-body text-center"
-              maxLength={20}
-            />
-            <div>
-              <label className="block text-sm font-bold text-gray-600 mb-2">В каком ты классе?</label>
-              <div className="flex flex-wrap gap-2 justify-center">
-                {grades.map(g => (
-                  <button
-                    key={g}
-                    onClick={() => setGrade(g)}
-                    className={cn(
-                      'w-10 h-10 rounded-xl font-bold transition-all',
-                      grade === g
-                        ? 'bg-primary-500 text-white scale-110 shadow-lg'
-                        : 'bg-primary-50 text-primary-700 hover:bg-primary-100'
-                    )}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button
-              onClick={() => name.trim() && setStep(2)}
-              disabled={!name.trim()}
-              className="btn-primary w-full disabled:opacity-50"
-            >
-              Далее
-            </button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-6">
-            <h2 className="font-display text-2xl font-bold text-center">Выбери питомца!</h2>
-            <div className="grid grid-cols-3 gap-3">
-              {avatarOptions.map(opt => (
-                <button
-                  key={opt.type}
-                  onClick={() => setAvatarType(opt.type)}
-                  className={cn(
-                    'flex flex-col items-center p-4 rounded-2xl transition-all',
-                    avatarType === opt.type
-                      ? 'bg-primary-100 ring-2 ring-primary-500 scale-105 shadow-lg'
-                      : 'bg-gray-50 hover:bg-gray-100'
-                  )}
-                >
-                  <span className="text-4xl mb-1">{opt.emoji}</span>
-                  <span className="text-xs font-bold text-gray-600">{opt.label}</span>
-                </button>
-              ))}
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-600 mb-2">Цвет</label>
-              <div className="flex gap-2 justify-center">
-                {colorOptions.map(color => (
-                  <button
-                    key={color}
-                    onClick={() => setBodyColor(color)}
-                    className={cn(
-                      'w-10 h-10 rounded-full transition-all',
-                      bodyColor === color ? 'ring-4 ring-primary-400 scale-110' : 'hover:scale-105'
-                    )}
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
-              </div>
-            </div>
-            <button onClick={() => setStep(3)} className="btn-primary w-full">
-              Далее
-            </button>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-6 text-center">
-            <div className="text-7xl animate-float">
-              {avatarOptions.find(a => a.type === avatarType)?.emoji}
-            </div>
-            <h2 className="font-display text-2xl font-bold">Как назовём питомца?</h2>
-            <input
-              type="text"
-              value={avatarName}
-              onChange={e => setAvatarName(e.target.value)}
-              placeholder="Имя питомца"
-              className="w-full px-4 py-3 rounded-2xl border-2 border-primary-200 focus:border-primary-500 outline-none text-lg font-body text-center"
-              maxLength={15}
-            />
-            <button onClick={finish} className="btn-secondary w-full text-lg">
-              Поехали! 🚀
-            </button>
-          </div>
-        )}
-
-        {/* Step indicators */}
-        <div className="flex justify-center gap-2 mt-6">
-          {[0, 1, 2, 3].map(i => (
-            <div
-              key={i}
-              className={cn(
-                'w-2 h-2 rounded-full transition-all',
-                step === i ? 'bg-primary-500 w-6' : 'bg-gray-300'
-              )}
-            />
-          ))}
+          <Button onClick={() => setStep('name')} className="w-full max-w-xs">
+            Начать путь
+          </Button>
         </div>
-      </div>
+      )}
+
+      {step === 'name' && (
+        <div className="animate-slide-up flex w-full max-w-xs flex-col gap-6">
+          <div className="text-5xl">👋</div>
+          <div>
+            <h2 className="font-display text-xl font-bold text-night-50">Как тебя называть?</h2>
+            <p className="mt-1 text-sm text-night-300">Так Атлант будет обращаться к тебе в советах</p>
+          </div>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Твоё имя"
+            className="rounded-2xl bg-night-800 px-4 py-3 text-center text-night-50 outline-none ring-gold-400 focus:ring-2"
+          />
+          <Button onClick={() => setStep('goals')}>Далее</Button>
+        </div>
+      )}
+
+      {step === 'goals' && (
+        <div className="animate-slide-up flex w-full max-w-sm flex-col gap-4">
+          <div>
+            <h2 className="font-display text-xl font-bold text-night-50">Что будем менять?</h2>
+            <p className="mt-1 text-sm text-night-300">Выбери одну или несколько целей — можно добавить остальные позже</p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {GOAL_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => toggle(t.id)}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition-colors ${
+                  selected.has(t.id) ? 'border-gold-400 bg-gold-500/10' : 'border-night-700 bg-night-800'
+                }`}
+              >
+                <span className="text-3xl">{t.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display font-bold text-night-50">{t.title}</p>
+                  <p className="text-xs text-night-300">{t.description}</p>
+                </div>
+                {selected.has(t.id) && <span className="text-gold-400">✓</span>}
+              </button>
+            ))}
+          </div>
+          <Button disabled={selected.size === 0} onClick={() => setStep(needsBaseline ? 'baseline' : 'done')}>
+            Далее
+          </Button>
+        </div>
+      )}
+
+      {step === 'baseline' && (
+        <div className="animate-slide-up flex w-full max-w-xs flex-col gap-6">
+          <h2 className="font-display text-xl font-bold text-night-50">Пара цифр для счётчика</h2>
+          {selected.has('quit_smoking') && (
+            <label className="flex flex-col gap-1 text-left text-sm text-night-200">
+              Сколько в среднем тратишь в день на сигареты, ₽?
+              <input
+                type="number"
+                value={smokingCost}
+                onChange={(e) => setSmokingCost(Number(e.target.value))}
+                className="rounded-xl bg-night-800 px-4 py-3 text-night-50 outline-none ring-gold-400 focus:ring-2"
+              />
+            </label>
+          )}
+          {selected.has('no_series') && (
+            <label className="flex flex-col gap-1 text-left text-sm text-night-200">
+              Сколько часов в день уходит на сериалы?
+              <input
+                type="number"
+                value={seriesHours}
+                onChange={(e) => setSeriesHours(Number(e.target.value))}
+                className="rounded-xl bg-night-800 px-4 py-3 text-night-50 outline-none ring-gold-400 focus:ring-2"
+              />
+            </label>
+          )}
+          <Button onClick={() => setStep('done')}>Далее</Button>
+        </div>
+      )}
+
+      {step === 'done' && (
+        <div className="animate-pop flex flex-col items-center gap-6">
+          <AtlantMascot level={1} size={180} />
+          <div>
+            <h2 className="font-display text-2xl font-bold text-gold-400">Готово, {name || 'Атлант'}!</h2>
+            <p className="mt-2 max-w-xs text-night-300">
+              Первый спринт уже активен. Никакой спешки — только следующий чистый день.
+            </p>
+          </div>
+          <Button onClick={finish} className="w-full max-w-xs">
+            Вперёд
+          </Button>
+        </div>
+      )}
     </div>
   );
-}
+};
+
+export default OnboardingPage;
